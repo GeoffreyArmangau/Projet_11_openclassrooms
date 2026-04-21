@@ -51,15 +51,32 @@ def book(competition,club):
 def purchasePlaces():
     competition = [c for c in competitions if c['name'] == request.form['competition']][0]
     club = [c for c in clubs if c['name'] == request.form['club']][0]
-    placesRequired = int(request.form['places'])
 
+    try:
+        placesRequired = int(request.form['places'])
+    except ValueError:
+        flash('Invalid number of places')
+        return render_template('welcome.html', club=club, competitions=competitions)
+
+    if placesRequired <= 0:
+        flash('Number of places must be greater than zero')
+        return render_template('welcome.html', club=club, competitions=competitions)
+
+    # Vérifier si le club a assez de points pour réserver les places demandées
     club_points = int(club['points'])
     if placesRequired > club_points:
         flash('Not enough points for this booking')
         return render_template('welcome.html', club=club, competitions=competitions)
 
+    # Vérifier si la limite de 12 places est respectée
     if placesRequired > 12:
         flash('Cannot book more than 12 places')
+        return render_template('welcome.html', club=club, competitions=competitions)
+        
+    # Vérifier si la compétition a assez de places disponibles
+    available_places = int(competition['numberOfPlaces'])
+    if placesRequired > available_places:
+        flash('Not enough places available for this competition')
         return render_template('welcome.html', club=club, competitions=competitions)
 
     competition['numberOfPlaces'] = int(competition['numberOfPlaces'])-placesRequired
